@@ -80,6 +80,8 @@ async function request(method: string, endpoint: string, data?: unknown, options
 						) {
 							current.searchParams.set('projectId', projectsState.currentProjectId);
 							await gotoHref(current.pathname + current.search, { replaceState: true });
+							// Same route, so the page is not remounted and would keep the 403.
+							projectsState.reloadPage();
 						}
 					} else if (method !== 'GET') {
 						toast.error(message);

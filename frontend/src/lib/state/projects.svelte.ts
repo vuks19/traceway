@@ -246,6 +246,8 @@ class ProjectsState {
 	loading = $state(false);
 	error = $state<string | null>(null);
 	loaded = $state(false);
+	// Bumped to remount the current page, which loads its data on mount only.
+	pageGeneration = $state(0);
 
 	currentProject = $derived(
 		this.projects.find((p) => p.id === this.currentProjectId) || this.projects[0] || null
@@ -376,6 +378,10 @@ class ProjectsState {
 
 	selectProject(projectId: string) {
 		this.currentProjectId = projectId;
+	}
+
+	reloadPage() {
+		this.pageGeneration++;
 	}
 
 	clear() {

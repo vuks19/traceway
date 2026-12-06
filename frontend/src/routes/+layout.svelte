@@ -163,9 +163,12 @@
 
 	// An unauthenticated visit to a protected path matches neither layout
 	// branch below and would render a blank page; send it to login instead,
-	// carrying the original URL so login can return there.
+	// carrying the original URL so login can return there. Not after the Log out
+	// button: the next login may be another account, which must not land on
+	// this one's page.
+	let loggingOut = false;
 	$effect(() => {
-		if (!authState.isAuthenticated && !isPublicPath(page.url.pathname)) {
+		if (!authState.isAuthenticated && !isPublicPath(page.url.pathname) && !loggingOut) {
 			const returnTo = page.url.pathname + page.url.search;
 			gotoHref(`/login?returnTo=${encodeURIComponent(returnTo)}`, {
 				replaceState: true
@@ -293,9 +296,12 @@
 	});
 
 	function handleLogout() {
+		loggingOut = true;
 		authState.logout();
 		projectsState.clear();
-		goto(resolve('/login'));
+		goto(resolve('/login'), { replaceState: true }).finally(() => {
+			loggingOut = false;
+		});
 	}
 
 	function handleAddProjectClick() {
@@ -423,7 +429,9 @@
 				>
 					{@render contextNotices()}
 					{#if projectViewAvailable}
-						{@render children()}
+						{#key projectsState.pageGeneration}
+							{@render children()}
+						{/key}
 					{:else}
 						<EmptyState message="This view is not available for this project type." />
 					{/if}

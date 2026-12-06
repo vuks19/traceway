@@ -41,11 +41,36 @@ export function defaultAuthenticatedPath(
 	return projects[0] ? `/?projectId=${projects[0].id}` : '/setup';
 }
 
+// A return path can outlive the session that saved it: logging out keeps the page in
+// returnTo, and the next login may be another account. A path naming a project or an
+// organization this user cannot open would only answer 403, so it falls back to '/'.
+export function accessibleReturnPath(
+	returnTo: string | null,
+	organizations: LandingOrganization[],
+	projects: LandingProject[]
+): string {
+	const path = safeLocalPath(returnTo);
+	if (path === '/') return path;
+	const params = new URL(path, 'http://localhost').searchParams;
+	const projectId = params.get('projectId');
+	if (projectId && !projects.some((project) => project.id === projectId)) {
+		return '/';
+	}
+	const organizationId = params.get('organizationId');
+	if (
+		organizationId &&
+		!organizations.some((organization) => String(organization.id) === organizationId)
+	) {
+		return '/';
+	}
+	return path;
+}
+
 export function authenticatedLandingPath(
 	returnTo: string | null,
 	organizations: LandingOrganization[],
 	projects: LandingProject[]
 ): string {
-	const requestedPath = safeLocalPath(returnTo);
+	const requestedPath = accessibleReturnPath(returnTo, organizations, projects);
 	return requestedPath === '/' ? defaultAuthenticatedPath(organizations, projects) : requestedPath;
 }
